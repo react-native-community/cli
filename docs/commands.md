@@ -98,7 +98,7 @@ Skip dependencies installation
 
 #### `--install-pods [boolean]`
 
-Determine if CocoaPods should be installed when initializing a project. If set to `true` it will install pods, if set to `false`, it will skip the step entirely. If not used, prompt will be displayed. On macOS with React Native 0.87+, `init` uses Swift Package Manager instead; add `--skip-spm` to use CocoaPods. With `--template` or an out-of-tree `--platform-name`, `--install-pods true` keeps CocoaPods.
+Determine if CocoaPods should be installed when initializing a project. If set to `true` it will install pods, if set to `false`, it will skip the step entirely. If not used, prompt will be displayed. On macOS with React Native 0.87+, `init` uses Swift Package Manager instead; add `--skip-spm` to use CocoaPods. `--install-pods false` also keeps CocoaPods: `init` does not set up Swift Package Manager and does not install pods, so you can run `pod install` later. With `--template` or an out-of-tree `--platform-name`, `--install-pods true` keeps CocoaPods.
 
 #### `--skip-spm`
 

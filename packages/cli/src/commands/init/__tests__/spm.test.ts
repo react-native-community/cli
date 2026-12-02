@@ -118,21 +118,12 @@ describe('findSpmSetupScript', () => {
     ).toBeUndefined();
   });
 
-  it.each([true, 'true'])(
+  it.each([true, 'true', false, 'false'])(
     'returns undefined with --install-pods %p',
     (installPods) => {
       writeReactNative({withSpmScript: true});
 
       expect(findSpmSetupScript(PROJECT_DIR, {installPods})).toBeUndefined();
-    },
-  );
-
-  it.each([false, 'false'])(
-    'returns the script with --install-pods %p',
-    (installPods) => {
-      writeReactNative({withSpmScript: true});
-
-      expect(findSpmSetupScript(PROJECT_DIR, {installPods})).toBe(SCRIPT_PATH);
     },
   );
 });
@@ -303,6 +294,13 @@ describe('isSpmExpected', () => {
   it('returns false with --skip-spm', () => {
     expect(isSpmExpected('0.88.1', {skipSpm: true})).toBe(false);
   });
+
+  it.each([false, 'false'])(
+    'returns false with --install-pods %p',
+    (installPods) => {
+      expect(isSpmExpected('0.88.1', {installPods})).toBe(false);
+    },
+  );
 
   it('returns false outside macOS', () => {
     setPlatform('linux');

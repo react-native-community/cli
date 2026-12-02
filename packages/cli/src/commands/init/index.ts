@@ -36,7 +36,7 @@ export default {
     {
       name: '--install-pods [boolean]',
       description:
-        'Determine if CocoaPods should be installed. On macOS with React Native 0.87+, init uses Swift Package Manager instead; add --skip-spm to use CocoaPods.',
+        'Determine if CocoaPods should be installed. On macOS with React Native 0.87+, init uses Swift Package Manager instead; add --skip-spm to use CocoaPods. --install-pods false also keeps CocoaPods, without installing pods.',
     },
     {
       name: '--skip-spm',

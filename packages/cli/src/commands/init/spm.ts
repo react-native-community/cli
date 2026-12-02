@@ -21,6 +21,12 @@ function isInstallPodsRequested(installPods: Options['installPods']) {
   return String(installPods) === 'true';
 }
 
+// Scripts written before SPM pass `--install-pods false` and run `pod install`
+// themselves later, which fails once the project is set up with SPM.
+function isInstallPodsDeclined(installPods: Options['installPods']) {
+  return String(installPods) === 'false';
+}
+
 export function getTemplateReactNativeVersion(
   options: Pick<Options, 'template' | 'platformName'>,
   resolvedVersion: string,
@@ -35,12 +41,13 @@ export function getTemplateReactNativeVersion(
 
 export function isSpmExpected(
   reactNativeVersion: string | undefined,
-  {skipSpm}: SpmOptions,
+  {skipSpm, installPods}: SpmOptions,
 ): boolean {
   const version = semver.coerce(reactNativeVersion);
   return (
     process.platform === 'darwin' &&
     !skipSpm &&
+    !isInstallPodsDeclined(installPods) &&
     version != null &&
     semver.gte(version, SPM_MINIMUM_REACT_NATIVE_VERSION)
   );
@@ -75,7 +82,8 @@ export function findSpmSetupScript(
     process.platform !== 'darwin' ||
     options.skipSpm ||
     options.skipInstall ||
-    isInstallPodsRequested(options.installPods)
+    isInstallPodsRequested(options.installPods) ||
+    isInstallPodsDeclined(options.installPods)
   ) {
     return undefined;
   }

@@ -9,6 +9,7 @@ import {BuilderCommand} from '../../types';
 import {
   supportedPlatforms,
   resolvePods,
+  syncSwiftPackages,
 } from '@react-native-community/cli-config-apple';
 
 const createBuild =
@@ -50,6 +51,12 @@ const createBuild =
     if (args.onlyPods) {
       return;
     }
+
+    await syncSwiftPackages({
+      sourceDir: platformConfig.sourceDir,
+      reactNativePath: ctx.reactNativePath,
+      buildSystem: platformConfig.buildSystem,
+    });
 
     let {xcodeProject, sourceDir} = getXcodeProjectAndDir(
       platformConfig,

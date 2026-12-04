@@ -31,3 +31,13 @@ test.each(['run-ios', 'build-ios'])(
     expect(stdout).toMatch(/Do not use xcbeautify or\s+xcpretty/);
   },
 );
+
+test('keeps the generic verbose option before command-specific help', () => {
+  writeFiles(DIR, {'package.json': '{}'});
+  const {stdout} = runCLI(DIR, ['doctor', '--help']);
+
+  expect(stdout.match(/^\s+--verbose\s+/gm)).toHaveLength(1);
+  expect(stdout).toMatch(
+    /--verbose\s+Increase logging verbosity[\s\S]*--fix\b/,
+  );
+});

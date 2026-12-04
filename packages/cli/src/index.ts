@@ -125,6 +125,14 @@ function attachCommand<C extends Command<boolean>>(
       }
     });
 
+  if (
+    !command.options?.some(
+      (option) => cmd.createOption(option.name).long === '--verbose',
+    )
+  ) {
+    cmd.option('--verbose', 'Increase logging verbosity');
+  }
+
   if (command.description) {
     cmd.description(command.description);
   }
@@ -138,14 +146,6 @@ function attachCommand<C extends Command<boolean>>(
       opt.parse || ((val: any) => val),
       typeof opt.default === 'function' ? opt.default(config) : opt.default,
     );
-  }
-
-  if (
-    !command.options?.some(
-      (option) => cmd.createOption(option.name).long === '--verbose',
-    )
-  ) {
-    cmd.option('--verbose', 'Increase logging verbosity');
   }
 }
 

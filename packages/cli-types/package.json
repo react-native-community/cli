@@ -1,6 +1,6 @@
 {
   "name": "@react-native-community/cli-types",
-  "version": "22.0.0-alpha.2",
+  "version": "22.0.0-alpha.3",
   "main": "build",
   "publishConfig": {
     "access": "public"

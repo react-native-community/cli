@@ -38,13 +38,13 @@ const fetchToTemp = (url: string): Promise<string> => {
         const dest = fs.createWriteStream(tmpDir);
         const body = stream.Readable.fromWeb(result.body);
 
-        body.pipe(dest);
-
-        body.on('end', () => {
-          resolve(tmpDir);
+        stream.pipeline(body, dest, (error) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve(tmpDir);
+          }
         });
-
-        body.on('error', reject);
       });
     });
   } catch (e) {

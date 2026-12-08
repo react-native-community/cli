@@ -105,7 +105,6 @@ function attachCommand<C extends Command<boolean>>(
 
   const cmd = program
     .command(command.name)
-    .option('--verbose', 'Increase logging verbosity')
     .action(async function handleAction(
       this: CommanderCommand,
       ...args: string[]
@@ -125,6 +124,14 @@ function attachCommand<C extends Command<boolean>>(
         handleError(error as Error);
       }
     });
+
+  if (
+    !command.options?.some(
+      (option) => cmd.createOption(option.name).long === '--verbose',
+    )
+  ) {
+    cmd.option('--verbose', 'Increase logging verbosity');
+  }
 
   if (command.description) {
     cmd.description(command.description);

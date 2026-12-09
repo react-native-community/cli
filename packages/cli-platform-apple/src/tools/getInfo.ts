@@ -42,7 +42,12 @@ export function getInfo(
   sourceDir: string,
 ): IosInfo | undefined {
   if (!projectInfo.isWorkspace) {
-    const xcodebuild = execa.sync('xcodebuild', ['-list', '-json']);
+    const xcodebuild = execa.sync('xcodebuild', [
+      '-list',
+      '-json',
+      '-project',
+      path.join(sourceDir, projectInfo.name),
+    ]);
     return parseTargetList(xcodebuild.stdout);
   }
 

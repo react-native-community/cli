@@ -308,6 +308,46 @@ test('should not skip packages that have invalid configuration (to avoid breakin
   expect(spy.mock.calls[0][0]).toMatchSnapshot('logged warning');
 });
 
+const writeThrowingDependencyConfig = (name: string) => {
+  DIR = getTempDirectory(name);
+  writeFiles(DIR, {
+    ...REACT_NATIVE_MOCK,
+    'node_modules/failing-library/package.json': '{}',
+    'node_modules/failing-library/react-native.config.js': `throw new Error('config helper failed');`,
+    'package.json': `{
+      "dependencies": {
+        "react-native": "0.0.1",
+        "failing-library": "0.0.1"
+      }
+    }`,
+  });
+};
+
+const failingLibraryWarnings = () =>
+  spy.mock.calls.filter(
+    ([message]) =>
+      String(message).includes('failing-library') &&
+      String(message).includes('config helper failed'),
+  );
+
+test('warns about a package whose configuration file throws', async () => {
+  process.env.NO_COLOR = '1'; // To disable colours from picocolors
+  writeThrowingDependencyConfig('config_test_throwing_config_async');
+  spy.mockClear();
+  const {dependencies} = await loadConfigAsync({projectRoot: DIR});
+  expect(dependencies['failing-library']).toBeUndefined();
+  expect(failingLibraryWarnings()).toHaveLength(1);
+});
+
+test('warns about a package whose configuration file throws (sync)', () => {
+  process.env.NO_COLOR = '1'; // To disable colours from picocolors
+  writeThrowingDependencyConfig('config_test_throwing_config_sync');
+  spy.mockClear();
+  const {dependencies} = loadConfig({projectRoot: DIR});
+  expect(dependencies['failing-library']).toBeUndefined();
+  expect(failingLibraryWarnings()).toHaveLength(1);
+});
+
 test('does not use restricted "react-native" key to resolve config from package.json', async () => {
   DIR = getTempDirectory('config_test_restricted');
   writeFiles(DIR, {

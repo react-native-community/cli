@@ -90,6 +90,26 @@ function parseDependencyConfig(
 }
 
 /**
+ * Warns about a dependency config file that throws while loading. The caller
+ * leaves the dependency out of the config, so without this nothing says why
+ * autolinking skipped it.
+ */
+function warnFailedDependencyConfig(dependencyName: string, error: unknown) {
+  // Node appends a multi-line require stack to module errors; the first line names the failure.
+  const message = (
+    error instanceof Error ? error.message : String(error)
+  ).split('\n')[0];
+  logger.warn(
+    inlineString(`
+      Package ${pico.bold(
+        dependencyName,
+      )} has a configuration file that failed to load: ${pico.bold(message)}.
+
+      The package is left out of the config, so it will not be autolinked. Please contact the package maintainers about this.`),
+  );
+}
+
+/**
  * Reads a dependency configuration as defined by the developer
  * inside `node_modules`.
  */
@@ -102,7 +122,13 @@ export async function readDependencyConfigFromDiskAsync(
     searchPlaces,
   });
 
-  const searchResult = await explorer.search(rootFolder);
+  let searchResult: CosmiconfigResult;
+  try {
+    searchResult = await explorer.search(rootFolder);
+  } catch (error) {
+    warnFailedDependencyConfig(dependencyName, error);
+    throw error;
+  }
   return parseDependencyConfig(dependencyName, searchResult);
 }
 
@@ -120,7 +146,13 @@ export function readDependencyConfigFromDisk(
     searchPlaces: searchPlacesForCJS,
   });
 
-  const searchResult = explorer.search(rootFolder);
+  let searchResult: CosmiconfigResult;
+  try {
+    searchResult = explorer.search(rootFolder);
+  } catch (error) {
+    warnFailedDependencyConfig(dependencyName, error);
+    throw error;
+  }
   return parseDependencyConfig(dependencyName, searchResult);
 }
 

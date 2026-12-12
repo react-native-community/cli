@@ -156,6 +156,7 @@ export const projectConfig = t
             sourceDir: t.string(),
             watchModeCommandParams: t.array().items(t.string()),
             automaticPodsInstallation: t.bool().default(true),
+            buildSystem: t.string().valid('spm'),
             assets: t.array().items(t.string()).default([]),
           })
           .default({}),

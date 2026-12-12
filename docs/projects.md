@@ -70,6 +70,7 @@ type IOSProjectParams = {
   sourceDir?: string;
   watchModeCommandParams?: string[];
   automaticPodsInstallation?: boolean;
+  buildSystem?: 'spm';
   assets?: string[];
 };
 
@@ -88,6 +89,12 @@ type AndroidProjectParams = {
 
 A path to a directory where iOS source files are located. In most cases, you shouldn't need to set it, unless you have
 multiple `Podfile` files in your project.
+
+#### project.ios.buildSystem
+
+Choose `'spm'` to discover a CocoaPods-free Xcode project before running `react-native spm` for the first time. With this setting, the CLI does not search for a Podfile. Use `project.ios.sourceDir` if the Xcode project is in a custom directory.
+
+When omitted, the CLI detects migrated SwiftPM projects by their marker and otherwise looks for a Podfile.
 
 #### project.ios.watchModeCommandParams
 

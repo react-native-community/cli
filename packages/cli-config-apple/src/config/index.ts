@@ -36,12 +36,13 @@ export const getProjectConfig =
     const src = path.join(folder, userConfig.sourceDir ?? '');
 
     /**
-     * `react-native spm` leaves the `Podfile` on disk, so the marker it injects
-     * into the migrated Xcode project takes precedence: React Native comes from
-     * either Swift Package Manager or CocoaPods, never both.
+     * `react-native spm` can leave a Podfile on disk. An explicit SwiftPM
+     * choice or a migration marker takes precedence over Podfile search.
      */
-    const spmSourceDir = findSpmProjectDir(src, platformName);
-    const podfile = spmSourceDir ? null : findPodfilePath(src, platformName);
+    const explicitSpm = userConfig.buildSystem === 'spm';
+    const spmSourceDir = findSpmProjectDir(src, platformName, explicitSpm);
+    const podfile =
+      spmSourceDir || explicitSpm ? null : findPodfilePath(src, platformName);
     const sourceDir = spmSourceDir ?? (podfile && path.dirname(podfile));
 
     if (!sourceDir) {

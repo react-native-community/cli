@@ -18,22 +18,29 @@ import {ApplePlatform} from '../types';
 const SPM_INJECTED_MARKER = '.spm-injected.json';
 
 /**
- * Returns the folder holding an Xcode project migrated to Swift Package
- * Manager, or `null` when there is none.
+ * Finds the SwiftPM Xcode project directory, allowing a project without a
+ * migration marker only when SwiftPM has been explicitly selected.
  */
 export default function findSpmProjectDir(
   cwd: string,
   platformName: ApplePlatform,
+  allowUnmarked = false,
 ): string | null {
   const searchDirs =
     path.basename(cwd) === platformName
       ? [cwd]
       : [path.join(cwd, platformName), cwd];
 
-  return searchDirs.find(isSpmProjectDir) ?? null;
+  return (
+    searchDirs.find((dir) => hasXcodeProjectFile(dir, SPM_INJECTED_MARKER)) ??
+    (allowUnmarked
+      ? searchDirs.find((dir) => hasXcodeProjectFile(dir, 'project.pbxproj'))
+      : null) ??
+    null
+  );
 }
 
-function isSpmProjectDir(dir: string): boolean {
+function hasXcodeProjectFile(dir: string, fileName: string): boolean {
   let entries: string[];
   try {
     entries = fs.readdirSync(dir);
@@ -44,6 +51,6 @@ function isSpmProjectDir(dir: string): boolean {
   return entries.some(
     (entry) =>
       entry.endsWith('.xcodeproj') &&
-      fs.existsSync(path.join(dir, entry, SPM_INJECTED_MARKER)),
+      fs.existsSync(path.join(dir, entry, fileName)),
   );
 }

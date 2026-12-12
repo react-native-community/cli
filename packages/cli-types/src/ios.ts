@@ -7,6 +7,7 @@ export interface IOSProjectParams {
   sourceDir?: string;
   watchModeCommandParams?: string[];
   automaticPodsInstallation?: boolean;
+  buildSystem?: 'spm';
   assets?: string[];
 }
 
@@ -17,8 +18,7 @@ export type IOSProjectInfo = {
 };
 
 /**
- * Where React Native comes from: `cocoapods` by default, `spm` once
- * `react-native spm` has migrated the Xcode project.
+ * How the Apple project integrates React Native.
  */
 export type AppleBuildSystem = 'cocoapods' | 'spm';
 

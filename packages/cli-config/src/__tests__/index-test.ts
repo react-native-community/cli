@@ -539,6 +539,35 @@ test('supports disabling dependency for ios platform', async () => {
   ).toMatchSnapshot();
 });
 
+test('loads an explicitly configured SwiftPM project without a migration marker', async () => {
+  DIR = getTempDirectory('config_test_ios_spm');
+  writeFiles(DIR, {
+    'react-native.config.js': `module.exports = {
+      project: {ios: {sourceDir: 'native', buildSystem: 'spm'}},
+    };`,
+    'native/App.xcodeproj/project.pbxproj': '',
+    'native/build/SourcePackages/checkouts/Library/Podfile': '',
+  });
+  const ios = require(iosPath);
+  const options = {
+    projectRoot: DIR,
+    platforms: {
+      ios: {
+        projectConfig: ios.projectConfig,
+        dependencyConfig: ios.dependencyConfig,
+      },
+    },
+  };
+
+  const expected = {
+    buildSystem: 'spm',
+    sourceDir: path.join(DIR, 'native'),
+    xcodeProject: {name: 'App.xcodeproj', isWorkspace: false},
+  };
+  expect(loadConfig(options).project.ios).toMatchObject(expected);
+  expect((await loadConfigAsync(options)).project.ios).toMatchObject(expected);
+});
+
 test('should convert project sourceDir relative path to absolute', async () => {
   DIR = getTempDirectory('config_test_absolute_project_source_dir');
   const iosProjectDir = './ios2';

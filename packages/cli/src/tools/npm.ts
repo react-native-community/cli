@@ -55,12 +55,24 @@ export const getNpmRegistryUrl = (() => {
  * - next -> 0.75.0-rc.0
  * - nightly -> 0.75.0-nightly-20240618-5df5ed1a8
  */
+/**
+ * Resolves a path inside the npm registry. The registry can be served from a
+ * sub-path (e.g. `https://example.com/artifactory/api/npm/npm`), which has to
+ * be preserved whether or not the configured url ends with a slash.
+ */
+function getNpmRegistryPathUrl(pathInRegistry: string): URL {
+  const registryUrl = getNpmRegistryUrl();
+  return new URL(
+    pathInRegistry,
+    registryUrl.endsWith('/') ? registryUrl : `${registryUrl}/`,
+  );
+}
+
 export async function npmResolveConcreteVersion(
   packageName: string,
   tagOrVersion: string,
 ): Promise<string> {
-  const url = new URL(getNpmRegistryUrl());
-  url.pathname = `${packageName}/${tagOrVersion}`;
+  const url = getNpmRegistryPathUrl(`${packageName}/${tagOrVersion}`);
   const resp = await fetch(url);
   if (
     [
@@ -123,7 +135,7 @@ export async function getTemplateVersion(
   reactNativeVersion: string,
 ): Promise<TemplateVersion | undefined> {
   const json = await fetch(
-    new URL('@react-native-community/template', getNpmRegistryUrl()),
+    getNpmRegistryPathUrl('@react-native-community/template'),
   ).then((resp) => resp.json() as Promise<NpmTemplateResponse>);
 
   // We are abusing which npm metadata is publicly available through the registry. Scripts

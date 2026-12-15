@@ -1,6 +1,21 @@
 import {getTemplateVersion} from '../npm';
 import assert from 'assert';
 
+// The registry url is resolved once per module instance, so every registry
+// gets its own copy of the module.
+function requireNpmWithRegistry(registry: string): typeof import('../npm') {
+  jest.resetModules();
+  jest.doMock('child_process', () => ({
+    ...jest.requireActual('child_process'),
+    execSync: () => Buffer.from(`${registry}\n`),
+  }));
+  return require('../npm');
+}
+
+function fetchedUrl(): string {
+  return String((global.fetch as jest.Mock).mock.calls[0][0]);
+}
+
 let ref: any;
 
 global.fetch = jest.fn();
@@ -123,4 +138,69 @@ describe('getTemplateVersion', () => {
 
     expect(await getTemplateVersion('0.75.2')).toEqual('3.2.2');
   });
+});
+
+describe('npm registry urls', () => {
+  beforeEach(() => {
+    ref = global.fetch;
+  });
+  afterEach(() => {
+    global.fetch = ref;
+    jest.dontMock('child_process');
+  });
+
+  it.each([
+    ['https://registry.npmjs.org/', 'https://registry.npmjs.org'],
+    ['https://registry.npmjs.org', 'https://registry.npmjs.org'],
+    [
+      'https://example.com/artifactory/api/npm/npm/',
+      'https://example.com/artifactory/api/npm/npm',
+    ],
+    [
+      'https://example.com/artifactory/api/npm/npm',
+      'https://example.com/artifactory/api/npm/npm',
+    ],
+  ])(
+    'resolves a concrete version against the registry %s',
+    async (registry, base) => {
+      const {npmResolveConcreteVersion} = requireNpmWithRegistry(registry);
+      // @ts-ignore
+      global.fetch = jest.fn(() =>
+        Promise.resolve({
+          status: 200,
+          json: () => Promise.resolve({version: '0.80.1'}),
+        }),
+      );
+
+      expect(await npmResolveConcreteVersion('react-native', 'latest')).toEqual(
+        '0.80.1',
+      );
+      expect(fetchedUrl()).toEqual(`${base}/react-native/latest`);
+    },
+  );
+
+  it.each([
+    ['https://registry.npmjs.org/', 'https://registry.npmjs.org'],
+    ['https://registry.npmjs.org', 'https://registry.npmjs.org'],
+    [
+      'https://example.com/artifactory/api/npm/npm/',
+      'https://example.com/artifactory/api/npm/npm',
+    ],
+    [
+      'https://example.com/artifactory/api/npm/npm',
+      'https://example.com/artifactory/api/npm/npm',
+    ],
+  ])(
+    'looks up the template metadata in the registry %s',
+    async (registry, base) => {
+      const npm = requireNpmWithRegistry(registry);
+      fetchReturn({
+        versions: {'1.2.3': {scripts: {reactNativeVersion: '0.80.1'}}},
+        time: {'1.2.3': '2025-06-16T00:00:00.000Z'},
+      });
+
+      expect(await npm.getTemplateVersion('0.80.1')).toEqual('1.2.3');
+      expect(fetchedUrl()).toEqual(`${base}/@react-native-community/template`);
+    },
+  );
 });

@@ -15,22 +15,21 @@ type CacheKey =
   | 'lastUsedIOSDeviceId';
 type Cache = {[key in CacheKey]?: string};
 
-function loadCache(name: string): Cache | undefined {
+function loadCache(name: string): Cache {
   try {
     const cacheRaw = fs.readFileSync(
       path.resolve(getCacheRootPath(), name),
       'utf8',
     );
     const cache = JSON.parse(cacheRaw);
-    return cache;
-  } catch (e) {
-    if ((e as any).code === 'ENOENT') {
-      // Create cache file since it doesn't exist.
-      saveCache(name, {});
+    if (cache !== null && typeof cache === 'object' && !Array.isArray(cache)) {
+      return cache;
     }
-    logger.debug('No cache found');
-    return undefined;
+  } catch {
+    // The cache file doesn't exist yet or can't be parsed.
   }
+  logger.debug('No cache found');
+  return {};
 }
 
 function saveCache(name: string, cache: Cache) {
@@ -74,19 +73,13 @@ function removeProjectCache(name: string) {
 }
 
 function get(name: string, key: CacheKey): string | undefined {
-  const cache = loadCache(name);
-  if (cache) {
-    return cache[key];
-  }
-  return undefined;
+  return loadCache(name)[key];
 }
 
 function set(name: string, key: CacheKey, value: string) {
   const cache = loadCache(name);
-  if (cache) {
-    cache[key] = value;
-    saveCache(name, cache);
-  }
+  cache[key] = value;
+  saveCache(name, cache);
 }
 
 export default {

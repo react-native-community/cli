@@ -1,4 +1,4 @@
-import {execSync} from 'child_process';
+import {execFileSync} from 'child_process';
 import adb from './adb';
 import getAdbPath from './getAdbPath';
 import {getEmulators} from './tryLaunchEmulator';
@@ -21,7 +21,7 @@ type DeviceData = {
  */
 function getEmulatorName(deviceId: string) {
   const adbPath = getAdbPath();
-  const buffer = execSync(`${adbPath} -s ${deviceId} emu avd name`);
+  const buffer = execFileSync(adbPath, ['-s', deviceId, 'emu', 'avd', 'name']);
 
   // 1st line should get us emu name
   return buffer
@@ -38,12 +38,14 @@ function getEmulatorName(deviceId: string) {
  */
 function getPhoneName(deviceId: string) {
   const adbPath = getAdbPath();
-  const buffer = execSync(
-    `${adbPath} -s ${deviceId} shell getprop | grep ro.product.model`,
-  );
-  return buffer
+  return execFileSync(adbPath, [
+    '-s',
+    deviceId,
+    'shell',
+    'getprop',
+    'ro.product.model',
+  ])
     .toString()
-    .replace(/\[ro\.product\.model\]:\s*\[(.*)\]/, '$1')
     .trim();
 }
 

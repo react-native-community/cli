@@ -71,6 +71,7 @@ export const dependencyConfig = t
               .object({
                 scriptPhases: t.array().items(t.object()),
                 configurations: t.array().items(t.string()).default([]),
+                swiftPackage: t.bool(),
               })
               .allow(null),
             android: t
@@ -128,6 +129,7 @@ export const projectConfig = t
                 version: t.string(),
                 configurations: t.array().items(t.string()).default([]),
                 scriptPhases: t.array().items(t.object()).default([]),
+                swiftPackage: t.bool(),
               })
               .allow(null),
             android: t

@@ -110,10 +110,11 @@ On Android and iOS, this function returns a dependency configuration for:
 
 ```ts
 type IOSDependencyConfig = {
-  podspecPath: string;
+  podspecPath?: string;
   version: string;
   scriptPhases: Array<IOSScriptPhase>;
   configurations: string[];
+  swiftPackage?: boolean;
 };
 
 type AndroidDependencyConfig = {

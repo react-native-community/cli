@@ -32,10 +32,11 @@ export interface IOSProjectConfig {
 }
 
 export interface IOSDependencyConfig {
-  podspecPath: string;
+  podspecPath?: string;
   version: string;
   scriptPhases: Array<IOSScriptPhase>;
   configurations: string[];
+  swiftPackage?: boolean;
 }
 
 export type IOSDependencyParams = Omit<

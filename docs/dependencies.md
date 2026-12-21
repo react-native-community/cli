@@ -45,6 +45,7 @@ The following settings are available on iOS and Android:
 type IOSDependencyConfig = {
   scriptPhases?: Array<IOSScriptPhase>;
   configurations?: string[];
+  swiftPackage?: boolean;
 };
 
 type AndroidDependencyParams = {
@@ -93,6 +94,25 @@ See [`script_phase` options](https://www.rubydoc.info/gems/cocoapods-core/Pod/Po
 #### platforms.ios.configurations
 
 An array of build configurations which will include the dependency. If the array is empty, your dependency will be installed in all configurations. If you're working on a helper library that should only be included in development, such as a replacement for the React Native development menu, you should set this to `['debug']` to avoid shipping the library in a release build. For more details, see [`build configurations`](https://guides.cocoapods.org/syntax/podfile.html#pod).
+
+#### platforms.ios.swiftPackage
+
+Set this to `true` on a native module that ships a Swift package (`Package.swift`) and no podspec. Without it, `react-native config` reports `platforms.ios: null` for that module, so SwiftPM autolinking skips it.
+
+```js
+// react-native.config.js
+module.exports = {
+  dependency: {
+    platforms: {
+      ios: {
+        swiftPackage: true,
+      },
+    },
+  },
+};
+```
+
+Leave this unset for CocoaPods libraries. React Native's CocoaPods autolinking warns and skips a non-null iOS config that has no `podspecPath`.
 
 #### platforms.android.sourceDir
 

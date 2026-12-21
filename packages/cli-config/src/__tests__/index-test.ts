@@ -510,6 +510,114 @@ test('supports dependencies from user configuration with custom build type', asy
   ).toMatchSnapshot();
 });
 
+test('returns null ios config for a dependency with Package.swift but no podspec', async () => {
+  DIR = getTempDirectory('config_test_swiftpm_without_opt_in');
+  writeFiles(DIR, {
+    ...REACT_NATIVE_MOCK,
+    'node_modules/react-native-test/package.json': '{"version":"1.0.0"}',
+    'node_modules/react-native-test/Package.swift':
+      '// swift-tools-version: 5.9',
+    'package.json': `{
+      "dependencies": {
+        "react-native": "0.0.1",
+        "react-native-test": "0.0.1"
+      }
+    }`,
+  });
+
+  const {dependencies} = await loadConfigAsync({projectRoot: DIR});
+  expect(removeString(dependencies['react-native-test'], DIR)).toEqual({
+    name: 'react-native-test',
+    platforms: {
+      android: null,
+      ios: null,
+    },
+    root: '<<REPLACED>>/node_modules/react-native-test',
+  });
+});
+
+test('includes a SwiftPM-only dependency when platforms.ios.swiftPackage is true', async () => {
+  DIR = getTempDirectory('config_test_swiftpm_opt_in');
+  writeFiles(DIR, {
+    ...REACT_NATIVE_MOCK,
+    'node_modules/react-native-test/package.json': '{"version":"1.0.0"}',
+    'node_modules/react-native-test/Package.swift':
+      '// swift-tools-version: 5.9',
+    'node_modules/react-native-test/react-native.config.js': `module.exports = {
+      dependency: {
+        platforms: {
+          ios: {
+            swiftPackage: true
+          }
+        }
+      }
+    }`,
+    'package.json': `{
+      "dependencies": {
+        "react-native": "0.0.1",
+        "react-native-test": "0.0.1"
+      }
+    }`,
+  });
+
+  const {dependencies} = await loadConfigAsync({projectRoot: DIR});
+  expect(removeString(dependencies['react-native-test'], DIR)).toEqual({
+    name: 'react-native-test',
+    platforms: {
+      android: null,
+      ios: {
+        configurations: [],
+        scriptPhases: [],
+        swiftPackage: true,
+        version: '1.0.0',
+      },
+    },
+    root: '<<REPLACED>>/node_modules/react-native-test',
+  });
+});
+
+test('does not drop podspecPath on a CocoaPods dependency when a sibling opts into SwiftPM', async () => {
+  DIR = getTempDirectory('config_test_swiftpm_sibling_pods');
+  writeFiles(DIR, {
+    ...REACT_NATIVE_MOCK,
+    'node_modules/react-native-test/package.json': '{"version":"1.0.0"}',
+    'node_modules/react-native-test/ReactNativeTest.podspec': '',
+    'node_modules/react-native-spm/package.json': '{"version":"1.0.0"}',
+    'node_modules/react-native-spm/Package.swift':
+      '// swift-tools-version: 5.9',
+    'node_modules/react-native-spm/react-native.config.js': `module.exports = {
+      dependency: {
+        platforms: {
+          ios: {
+            swiftPackage: true
+          }
+        }
+      }
+    }`,
+    'package.json': `{
+      "dependencies": {
+        "react-native": "0.0.1",
+        "react-native-test": "0.0.1",
+        "react-native-spm": "0.0.1"
+      }
+    }`,
+  });
+
+  const {dependencies} = await loadConfigAsync({projectRoot: DIR});
+  expect(
+    removeString(dependencies['react-native-test'], DIR).platforms.ios
+      .podspecPath,
+  ).toBe('<<REPLACED>>/node_modules/react-native-test/ReactNativeTest.podspec');
+  expect(
+    removeString(dependencies['react-native-spm'], DIR).platforms.ios,
+  ).toEqual({
+    configurations: [],
+    scriptPhases: [],
+    swiftPackage: true,
+    version: '1.0.0',
+  });
+});
+
 test('supports disabling dependency for ios platform', async () => {
   DIR = getTempDirectory('config_test_disable_dependency_platform');
   writeFiles(DIR, {

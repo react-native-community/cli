@@ -75,7 +75,7 @@ export const getDependencyConfig =
 
     const podspecPath = findPodspec(folder);
 
-    if (!podspecPath) {
+    if (!podspecPath && !userConfig.swiftPackage) {
       return null;
     }
 
@@ -96,10 +96,11 @@ export const getDependencyConfig =
     }
 
     return {
-      podspecPath,
+      ...(podspecPath ? {podspecPath} : {}),
       version,
       configurations: userConfig.configurations || [],
       scriptPhases: userConfig.scriptPhases || [],
+      ...(userConfig.swiftPackage ? {swiftPackage: true} : {}),
     };
   };
 

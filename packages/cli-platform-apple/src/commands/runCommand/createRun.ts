@@ -38,6 +38,7 @@ import {BuilderCommand} from '../../types';
 import {
   supportedPlatforms,
   resolvePods,
+  syncSwiftPackages,
 } from '@react-native-community/cli-config-apple';
 import openApp from './openApp';
 
@@ -108,6 +109,12 @@ const createRun =
     if (args.onlyPods) {
       return;
     }
+
+    await syncSwiftPackages({
+      sourceDir: platformConfig.sourceDir,
+      reactNativePath: ctx.reactNativePath,
+      buildSystem: platformConfig.buildSystem,
+    });
 
     if (packager) {
       const {port: newPort, startPackager} = await findDevServerPort(

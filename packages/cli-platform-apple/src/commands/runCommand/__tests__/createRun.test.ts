@@ -8,6 +8,10 @@ import {getXcodeProjectAndDir} from '../../buildCommand/getXcodeProjectAndDir';
 import {getConfiguration} from '../../buildCommand/getConfiguration';
 import {getFallbackSimulator} from '../getFallbackSimulator';
 import {Device} from '../../../types';
+import {
+  resolvePods,
+  syncSwiftPackages,
+} from '@react-native-community/cli-config-apple';
 import path from 'path';
 
 const packageRoot = path.resolve(__dirname, '../../../../');
@@ -18,6 +22,12 @@ jest.mock('../runOnDevice');
 jest.mock('../../buildCommand/getXcodeProjectAndDir');
 jest.mock('../../buildCommand/getConfiguration');
 jest.mock('../getFallbackSimulator');
+jest.mock('../../../tools/getArchitecture');
+jest.mock('@react-native-community/cli-config-apple', () => ({
+  ...jest.requireActual('@react-native-community/cli-config-apple'),
+  resolvePods: jest.fn(),
+  syncSwiftPackages: jest.fn(),
+}));
 
 const fallbackSimulator: Device = {
   name: 'iPhone 14',
@@ -168,5 +178,63 @@ describe('createRun no-flag default targeting (issue #2765)', () => {
       fallbackSimulator,
     );
     expect(runOnDevice).not.toHaveBeenCalled();
+  });
+});
+
+describe('createRun Swift Package Manager sync', () => {
+  let chdirSpy: jest.SpyInstance;
+
+  function buildSpmCtx(): Config {
+    const ctx = buildCtx();
+    return {
+      ...ctx,
+      reactNativePath: '/app/node_modules/react-native',
+      project: {ios: {...ctx.project.ios!, buildSystem: 'spm'}},
+    };
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    chdirSpy = jest.spyOn(process, 'chdir').mockImplementation(() => {});
+    (getXcodeProjectAndDir as jest.Mock).mockReturnValue({
+      xcodeProject: {name: 'Demo', isWorkspace: false},
+      sourceDir: packageRoot,
+    });
+    (getConfiguration as jest.Mock).mockResolvedValue({
+      mode: 'Debug',
+      scheme: 'Demo',
+    });
+    (listDevices as jest.Mock).mockResolvedValue([bootedSimulator]);
+    (runOnSimulator as jest.Mock).mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    chdirSpy.mockRestore();
+  });
+
+  test('syncs Swift packages before resolving the Xcode project, even without automatic pods installation', async () => {
+    await createRun({platformName: 'ios'})([], buildSpmCtx(), buildArgs());
+
+    expect(syncSwiftPackages).toHaveBeenCalledWith({
+      sourceDir: packageRoot,
+      reactNativePath: '/app/node_modules/react-native',
+      buildSystem: 'spm',
+    });
+    expect(
+      (syncSwiftPackages as jest.Mock).mock.invocationCallOrder[0],
+    ).toBeLessThan(
+      (getXcodeProjectAndDir as jest.Mock).mock.invocationCallOrder[0],
+    );
+  });
+
+  test('--only-pods does not sync Swift packages', async () => {
+    await createRun({platformName: 'ios'})(
+      [],
+      buildSpmCtx(),
+      buildArgs({onlyPods: true}),
+    );
+
+    expect(resolvePods).toHaveBeenCalled();
+    expect(syncSwiftPackages).not.toHaveBeenCalled();
   });
 });

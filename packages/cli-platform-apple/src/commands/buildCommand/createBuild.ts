@@ -9,6 +9,7 @@ import {BuilderCommand} from '../../types';
 import {
   supportedPlatforms,
   resolvePods,
+  syncSwiftPackages,
 } from '@react-native-community/cli-config-apple';
 
 const createBuild =
@@ -33,7 +34,7 @@ const createBuild =
         ? await getArchitecture(platformConfig.sourceDir)
         : undefined;
 
-      await resolvePods(
+      installedPods = await resolvePods(
         ctx.root,
         platformConfig.sourceDir,
         ctx.dependencies,
@@ -42,15 +43,20 @@ const createBuild =
         {
           forceInstall: args.forcePods || args.onlyPods,
           newArchEnabled: isAppRunningNewArchitecture,
+          buildSystem: platformConfig.buildSystem,
         },
       );
-
-      installedPods = true;
     }
 
     if (args.onlyPods) {
       return;
     }
+
+    await syncSwiftPackages({
+      sourceDir: platformConfig.sourceDir,
+      reactNativePath: ctx.reactNativePath,
+      buildSystem: platformConfig.buildSystem,
+    });
 
     let {xcodeProject, sourceDir} = getXcodeProjectAndDir(
       platformConfig,

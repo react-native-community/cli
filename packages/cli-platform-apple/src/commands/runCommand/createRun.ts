@@ -38,6 +38,7 @@ import {BuilderCommand} from '../../types';
 import {
   supportedPlatforms,
   resolvePods,
+  syncSwiftPackages,
 } from '@react-native-community/cli-config-apple';
 import openApp from './openApp';
 
@@ -91,7 +92,7 @@ const createRun =
         ? await getArchitecture(platformConfig.sourceDir)
         : undefined;
 
-      await resolvePods(
+      installedPods = await resolvePods(
         ctx.root,
         platformConfig.sourceDir,
         ctx.dependencies,
@@ -100,15 +101,20 @@ const createRun =
         {
           forceInstall: args.forcePods || args.onlyPods,
           newArchEnabled: isAppRunningNewArchitecture,
+          buildSystem: platformConfig.buildSystem,
         },
       );
-
-      installedPods = true;
     }
 
     if (args.onlyPods) {
       return;
     }
+
+    await syncSwiftPackages({
+      sourceDir: platformConfig.sourceDir,
+      reactNativePath: ctx.reactNativePath,
+      buildSystem: platformConfig.buildSystem,
+    });
 
     if (packager) {
       const {port: newPort, startPackager} = await findDevServerPort(

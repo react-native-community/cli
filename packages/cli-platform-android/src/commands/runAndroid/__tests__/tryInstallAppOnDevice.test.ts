@@ -99,6 +99,25 @@ test.each(['app-clientStaging-debug.apk', 'app-client-staging-debug.apk'])(
   },
 );
 
+test('prefers metadata when a guessed filename also exists for a lowercase flavor', () => {
+  buildDirectory = path.join(
+    project.sourceDir,
+    project.appName,
+    'build/outputs/apk/staging/debug',
+  );
+  fs.mkdirSync(buildDirectory, {recursive: true});
+  // Left over from a build made before the output was renamed.
+  apk('app-staging-debug.apk');
+  metadata([output(apk('renamed-staging.apk'))]);
+  tryInstallAppOnDevice(
+    {...args, mode: 'stagingDebug'},
+    adbPath,
+    device,
+    project,
+  );
+  expectInstalled('renamed-staging.apk');
+});
+
 test('installs a custom output filename and preserves the requested user', () => {
   metadata([output(apk('custom build.apk'))]);
   tryInstallAppOnDevice({...args, user: 0}, adbPath, device, project);

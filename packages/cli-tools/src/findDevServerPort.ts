@@ -18,7 +18,10 @@ const findDevServerPort = async (
     typeof packagerStatus === 'object' &&
     packagerStatus.status === 'running'
   ) {
-    if (packagerStatus.root === root) {
+    if (
+      packagerStatus.root === root ||
+      packagerStatus.root === new URL(`file:///${root}`).pathname.slice(1)
+    ) {
       startPackager = false;
       logAlreadyRunningBundler(port);
     } else {

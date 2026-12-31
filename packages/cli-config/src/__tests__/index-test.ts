@@ -83,6 +83,27 @@ test('should have a valid structure by default', async () => {
   expect(removeString(config, DIR)).toMatchSnapshot();
 });
 
+test('reads an explicitly configured SwiftPM project before migration', async () => {
+  DIR = getTempDirectory('config_test_unmigrated_spm');
+  writeFiles(DIR, {
+    ...REACT_NATIVE_MOCK,
+    'package.json': JSON.stringify({dependencies: {'react-native': '0.0.1'}}),
+    'react-native.config.js': `module.exports = {
+      project: {ios: {sourceDir: 'ios', buildSystem: 'spm'}},
+    };`,
+    'ios/TestApp.xcodeproj/project.pbxproj': '',
+    'ios/build/SourcePackages/checkouts/Library/Podfile': '',
+  });
+
+  const config = await loadConfigAsync({projectRoot: DIR});
+
+  expect(config.project.ios).toMatchObject({
+    sourceDir: path.join(DIR, 'ios'),
+    buildSystem: 'spm',
+    xcodeProject: {name: 'TestApp.xcodeproj'},
+  });
+});
+
 test('should return dependencies from package.json', async () => {
   DIR = getTempDirectory('config_test_deps');
   writeFiles(DIR, {

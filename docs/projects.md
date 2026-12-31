@@ -68,6 +68,7 @@ The following settings are available on iOS and Android:
 // referenced from @react-native-community/cli-types
 type IOSProjectParams = {
   sourceDir?: string;
+  buildSystem?: 'spm';
   watchModeCommandParams?: string[];
   automaticPodsInstallation?: boolean;
   assets?: string[];
@@ -88,6 +89,20 @@ type AndroidProjectParams = {
 
 A path to a directory where iOS source files are located. In most cases, you shouldn't need to set it, unless you have
 multiple `Podfile` files in your project.
+
+#### project.ios.buildSystem
+
+Set this to `'spm'` to discover a Swift Package Manager project before `react-native spm` has written its migration marker. When `sourceDir` is set, the CLI looks for the Xcode project or workspace directly in that directory and skips Podfile discovery.
+
+```js
+module.exports = {
+  project: {
+    ios: {sourceDir: 'ios', buildSystem: 'spm'},
+  },
+};
+```
+
+Projects with the migration marker are detected automatically without this setting.
 
 #### project.ios.watchModeCommandParams
 

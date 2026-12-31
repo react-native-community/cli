@@ -227,6 +227,32 @@ describe('replacePlaceholderWithPackageName', () => {
     },
   );
 
+  skipIfNode20(
+    'should use the package name for Android when a parent folder name contains "ios"',
+    async () => {
+      const projectPath = path.join(testPath, 'studios', PROJECT_NAME);
+      fs.outputFileSync(
+        path.join(projectPath, 'android', 'build.gradle'),
+        `applicationId "com.${PLACEHOLDER_NAME.toLowerCase()}"`,
+      );
+      jest.spyOn(process, 'cwd').mockImplementation(() => projectPath);
+
+      await replacePlaceholderWithPackageName({
+        projectName: PROJECT_NAME,
+        placeholderName: PLACEHOLDER_NAME,
+        placeholderTitle: 'Test',
+        packageName: PACKAGE_NAME,
+      });
+
+      expect(
+        fs.readFileSync(
+          path.join(projectPath, 'android', 'build.gradle'),
+          'utf8',
+        ),
+      ).toBe(`applicationId "${PACKAGE_NAME}"`);
+    },
+  );
+
   skipIfNode20('should update the bundle ID for iOS', async () => {
     await replacePlaceholderWithPackageName({
       projectName: PROJECT_NAME,

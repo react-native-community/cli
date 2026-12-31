@@ -74,7 +74,9 @@ function shouldIgnoreFile(filePath: string) {
 }
 
 function isIosFile(filePath: string) {
-  return filePath.includes('ios');
+  // Only look inside the project: a parent folder such as "studios" says
+  // nothing about the file
+  return path.relative(process.cwd(), filePath).includes('ios');
 }
 
 const UNDERSCORED_DOTFILES = [

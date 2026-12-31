@@ -9,6 +9,7 @@
 import fs from 'fs';
 import path from 'path';
 import {ApplePlatform} from '../types';
+import findXcodeProject from './findXcodeProject';
 
 /**
  * Written by `react-native spm` (React Native 0.87+) inside the `.xcodeproj`
@@ -18,27 +19,32 @@ import {ApplePlatform} from '../types';
 const SPM_INJECTED_MARKER = '.spm-injected.json';
 
 /**
- * Returns the folder holding an Xcode project migrated to Swift Package
- * Manager, or `null` when there is none.
+ * Returns the folder holding a Swift Package Manager Xcode project.
+ * Unmigrated projects require an explicit Swift Package Manager opt-in.
  */
 export default function findSpmProjectDir(
   cwd: string,
   platformName: ApplePlatform,
+  {requireMarker = true, exactDirectory = false} = {},
 ): string | null {
   const searchDirs =
-    path.basename(cwd) === platformName
+    exactDirectory || path.basename(cwd) === platformName
       ? [cwd]
       : [path.join(cwd, platformName), cwd];
 
-  return searchDirs.find(isSpmProjectDir) ?? null;
+  return searchDirs.find((dir) => isSpmProjectDir(dir, requireMarker)) ?? null;
 }
 
-function isSpmProjectDir(dir: string): boolean {
+function isSpmProjectDir(dir: string, requireMarker: boolean): boolean {
   let entries: string[];
   try {
     entries = fs.readdirSync(dir);
   } catch {
     return false;
+  }
+
+  if (!requireMarker) {
+    return findXcodeProject(entries) !== null;
   }
 
   return entries.some(

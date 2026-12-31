@@ -69,6 +69,13 @@ describe('ios::getProjectConfig', () => {
           '.xcode.env': '',
         },
       },
+      beforeSpmSetup: {
+        'ios-dev': {
+          'TestApp.xcodeproj': xcodeProject(),
+          build: {SourcePackages: {checkouts: {Library: {Podfile: ''}}}},
+          ios: {'NestedApp.xcodeproj': xcodeProject(spmMarker)},
+        },
+      },
       spmOutsidePlatformDir: {
         'TestApp.xcodeproj': xcodeProject(spmMarker),
       },
@@ -140,6 +147,28 @@ describe('ios::getProjectConfig', () => {
   });
   it('returns `null` when there is no Podfile and no migrated Xcode project', () => {
     expect(projectConfig('/noMarker', {})).toBe(null);
+  });
+  it('finds an explicitly opted-in Swift Package Manager project before migration', () => {
+    expect(projectConfig('/noMarker', {buildSystem: 'spm'})).toMatchObject({
+      buildSystem: 'spm',
+      sourceDir: '/noMarker/ios',
+      xcodeProject: {name: 'TestApp.xcodeproj', isWorkspace: false},
+    });
+  });
+  it('uses the configured directory for opted-in SwiftPM instead of nested native projects', () => {
+    expect(
+      projectConfig('/beforeSpmSetup', {
+        sourceDir: 'ios-dev',
+        buildSystem: 'spm',
+      }),
+    ).toMatchObject({
+      buildSystem: 'spm',
+      sourceDir: '/beforeSpmSetup/ios-dev',
+      xcodeProject: {name: 'TestApp.xcodeproj', isWorkspace: false},
+    });
+  });
+  it('does not fall back to CocoaPods when SwiftPM is opted in but no Xcode project exists', () => {
+    expect(projectConfig('/flat', {buildSystem: 'spm'})).toBe(null);
   });
   it('finds a Swift Package Manager project outside of the platform folder', () => {
     expect(projectConfig('/spmOutsidePlatformDir', {}).sourceDir).toBe(

@@ -154,6 +154,7 @@ export const projectConfig = t
           // IOSProjectParams
           .object({
             sourceDir: t.string(),
+            buildSystem: t.string().valid('spm'),
             watchModeCommandParams: t.array().items(t.string()),
             automaticPodsInstallation: t.bool().default(true),
             assets: t.array().items(t.string()).default([]),
